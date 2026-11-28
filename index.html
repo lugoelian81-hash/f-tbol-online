@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Quién es Quién Fútbol - Online & Local</title>
+  <script src="https://unpkg.com"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+  body { background: #0a0e17; color: #f8fafc; padding: 12px; max-width: 540px; margin: 0 auto; }
+  h1, h2, h3 { text-align: center; }
+  .header { padding: 10px 0; border-bottom: 1px solid #1e293b; margin-bottom: 12px; }
+  .header h1 { font-size: 1.3rem; color: #00e676; }
+  .header p { font-size: 0.78rem; color: #94a3b8; text-align: center; margin-top: 4px; }
+  .box { background: #131b2e; border: 1px solid #24324d; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  label { display: block; font-size: 0.85rem; color: #94a3b8; margin: 8px 0 4px; }
+  input, select { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #0b111e; color: #fff; font-size: 0.95rem; margin-bottom: 6px; }
+  .btn { display: block; width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: bold; cursor: pointer; margin-top: 8px; text-transform: uppercase; }
+  .btn-primary { background: #00e676; color: #042f1a; }
+  .btn-warn { background: #ffab00; color: #000; }
+  .btn-danger { background: #ff3d57; color: #fff; }
+  .btn-purple { background: #8b5cf6; color: #fff; }
+  .btn-outline { background: #1e293b; border: 1px solid #475569; color: #fff; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .card-item { background: #1a243b; border: 2px solid #2d3d5e; border-radius: 8px; padding: 8px 4px; text-align: center; font-size: 0.78rem; font-weight: bold; cursor: pointer; min-height: 54px; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+  .card-item span { font-size: 0.65rem; color: #94a3b8; font-weight: normal; margin-top: 2px; }
+  .card-item.discarded { background: #0d121d; border-color: #1e293b; color: #475569; text-decoration: line-through; opacity: 0.45; }
+  .card-item.selected-guess { border-color: #ffab00; background: #2e240d; color: #ffab00; }
+  .status-bar { background: #1e293b; padding: 10px; border-radius: 8px; font-size: 0.85rem; text-align: center; margin-bottom: 10px; border-left: 4px solid #00e676; }
+  .room-code { font-size: 1.5rem; font-weight: bold; color: #ffab00; text-align: center; padding: 10px; background: #0b111e; border-radius: 8px; letter-spacing: 2px; margin: 8px 0; border: 1px dashed #ffab00; }
+  .q-log { background: #0b111e; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px; border: 1px solid #24324d; }
+  .hidden { display: none !important; }
+  .player-pill { display: inline-block; padding: 4px 8px; background: #1e293b; border-radius: 12px; font-size: 0.75rem; margin: 2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🕵️‍♂️ Quién es Quién: Fútbol</h1>
+  <p>24 Opciones Parecidas • Online con Código o Local</p>
+</div>
+
+<!-- INICIO -->
+<div id="home-screen" class="box">
+  <h2>Elige cómo jugar</h2>
+  <label>Tu Nombre:</label>
+  <input type="text" id="my-name" value="Vos" maxlength="14">
+
+  <label>Modo de Tablero:</label>
+  <select id="game-mode">
+    <option value="players">Futbolistas (24 perfiles similares)</option>
+    <option value="clubs">Clubes de Fútbol (24 clubes top)</option>
+    <option value="matches">Partidos Históricos (24 finales/remontadas)</option>
+  </select>
+
+  <button type="button" class="btn btn-primary" onclick="createOnlineRoom()">🌐 Crear Sala Online</button>
+  
+  <div style="margin-top:12px; padding-top:12px; border-top:1px solid #24324d;">
+    <label>¿Tenés código de sala de un amigo?</label>
+    <input type="text" id="join-code-input" placeholder="Ej: FUT412" style="text-transform:uppercase;">
+    <button type="button" class="btn btn-purple" onclick="joinOnlineRoom()">🔗 Unirse a Sala Online</button>
+  </div>
+
+  <div style="margin-top:12px; padding-top:12px; border-top:1px solid #24324d;">
+    <button type="button" class="btn btn-outline" onclick="startLocalSetup()">📱 Modo Local (1 Teléfono / En Persona)</button>
+  </div>
+</div>
+
+<!-- LOBBY ONLINE -->
+<div id="lobby-screen" class="box hidden">
+  <h2>Sala Online Activa</h2>
+  <p style="font-size:0.8rem; color:#94a3b8; text-align:center;">Pásale este código a tus amigos (hasta 6 jugadores):</p>
+  <div id="display-room-code" class="room-code">CARGANDO...</div>
+  <div id="lobby-players" style="text-align:center; margin:10px 0;"></div>
+  <button type="button" id="btn-host-start" class="btn btn-primary hidden" onclick="hostStartOnlineGame()">Iniciar Partida para Todos</button>
+  <p id="waiting-host-msg" class="hidden" style="text-align:center; font-size:0.85rem; color:#ffab00;">Esperando que el creador inicie la partida...</p>
+</div>
+
+<!-- CONFIGURACIÓN LOCAL (1 TELÉFONO) -->
+<div id="local-setup-screen" class="box hidden">
+  <h2>Jugadores en Persona (2 a 6)</h2>
+  <div id="local-inputs">
+    <input type="text" class="loc-name" value="Vos">
+    <input type="text" class="loc-name" value="Osward">
+  </div>
+  <button type="button" class="btn btn-outline" onclick="addLocalPlayer()">+ Añadir Jugador</button>
+  <button type="button" class="btn btn-primary" onclick="confirmLocalPlayers()">Elegir Secretos</button>
+</div>
+
+<!-- ELEGIR SECRETO -->
+<div id="secret-screen" class="box hidden">
+  <h2 id="secret-title">Escribe tu Secreto</h2>
+  <p id="secret-desc" style="font-size:0.82rem; color:#94a3b8; text-align:center; margin:6px 0;">Nadie más debe mirar la pantalla.</p>
+  <input type="text" id="secret-input" placeholder="Ej: Harry Kane, Real Madrid, Final 2022...">
+  <button type="button" class="btn btn-primary" onclick="submitSecret()">Confirmar Secreto</button>
+</div>
+
+<!-- PANTALLA DE PASE (MODO LOCAL) -->
+<div id="pass-screen" class="box hidden" style="text-align:center;">
+  <h2 style="color:#ffab00;">🔒 Pasa el teléfono</h2>
+  <p id="pass-msg" style="margin:14px 0; font-size:1rem;">Turno de Osward</p>
+  <button type="button" class="btn btn-primary" onclick="unlockLocalTurn()">Ya tengo el teléfono</button>
+</div>
+
+<!-- TABLERO DE JUEGO -->
+<div id="play-screen" class="hidden">
+  <div class="status-bar" id="turn-banner">Turno de: Vos</div>
+
+  <!-- RESPUESTA PENDIENTE (SI TE TOCA RESPONDER SÍ/NO) -->
+  <div id="answer-box" class="box hidden" style="border-color:#ffab00;">
+    <h3 style="color:#ffab00;">❓ Te hicieron una pregunta</h3>
+    <p id="incoming-q-text" style="text-align:center; font-size:1rem; font-weight:bold; margin:10px 0;"></p>
+    <p style="font-size:0.8rem; color:#94a3b8; text-align:center;">Tu secreto es: <strong id="my-secret-reminder" style="color:#00e676;"></strong></p>
+    <div class="grid-2">
+      <button type="button" class="btn btn-primary" onclick="sendYesNo('SÍ')">✅ SÍ</button>
+      <button type="button" class="btn btn-danger" onclick="sendYesNo('NO')">❌ NO</button>
+    </div>
+  </div>
+
+  <!-- HACER PREGUNTA (SI ES TU TURNO) -->
+  <div id="ask-box" class="box hidden">
+    <h3>Haz tu pregunta (Máx 2 por sección)</h3>
+    <p style="font-size:0.78rem; color:#94a3b8; text-align:center;">Adivinando el secreto de: <strong id="target-player-name" style="color:#ffab00;"></strong></p>
+    <label>Sección:</label>
+    <select id="section-select" onchange="updateQuestionsDropdown()"></select>
+    <label>Pregunta:</label>
+    <select id="question-select"></select>
+    <button type="button" class="btn btn-primary" onclick="sendQuestion()">Enviar Pregunta</button>
+  </div>
+
+  <!-- ÚLTIMO RESULTADO + TABLERO DE 24 -->
+  <div class="box">
+    <div id="last-qa-log" class="q-log">Aún no hay preguntas en esta ronda. Toca tarjetas para descartarlas.</div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-size:0.8rem; color:#94a3b8;">Quedan: <strong id="remaining-count" style="color:#00e676;">24</strong>/24</span>
+      <button type="button" class="btn btn-warn" style="width:auto; padding:8px 12px; margin:0; font-size:0.78rem;" onclick="toggleGuessMode()">🎯 Arriesgar Respuesta</button>
+    </div>
+    <div id="guess-banner" class="hidden" style="background:#2e240d; color:#ffab00; padding:8px; border-radius:6px; font-size:0.8rem; text-align:center; margin-top:8px;">
+      Toca la tarjeta que crees que es el secreto (quedará bloqueada hasta el final).
+    </div>
+    <div id="cards-board" class="board"></div>
+  </div>
+</div>
+
+<!-- RESULTADOS FINALES -->
+<div id="end-screen" class="box hidden">
+  <h2 style="color:#00e676; margin-bottom:10px;">🏆 Revelación Final</h2>
+  <div id="final-results-list"></div>
+  <button type="button" class="btn btn-primary" onclick="location.reload()">Nueva Partida</button>
+</div>
+
+<script>
+function getAt(arr, idx) {
+  return arr.slice(idx, idx + 1).pop();
+}
+
+// BASES DE DATOS AGRUPADAS POR PERFILES SIMILARES (24 POR TABLERO)
+var POOLS = {
+  players_strikers: "Harry Kane|Erling Haaland|Kylian Mbappé|Robert Lewandowski|Lautaro Martínez|Julián Álvarez|Alexander Isak|Viktor Gyökeres|Victor Osimhen|Dušan Vlahović|Darwin Núñez|Ollie Watkins|Marcus Thuram|Omar Marmoush|Benjamin Šeško|Serhou Guirassy|Kai Havertz|Gabriel Jesus|Cody Gakpo|Álvaro Morata|Romelu Lukaku|Antoine Griezmann|Jonathan David|Santiago Giménez".split("|"),
+  players_wingers: "Lamine Yamal|Vinícius Júnior|Bukayo Saka|Mohamed Salah|Raphinha|Nico Williams|Khvicha Kvaratskhelia|Rodrygo Goes|Phil Foden|Rafael Leão|Luis Díaz|Ousmane Dembélé|Michael Olise|Bradley Barcola|Cole Palmer|Jamal Musiala|Florian Wirtz|Alejandro Garnacho|Gabriel Martinelli|Jérémy Doku|Savinho|Takefusa Kubo|Leroy Sané|Kingsley Coman".split("|"),
